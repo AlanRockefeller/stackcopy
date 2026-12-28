@@ -986,14 +986,43 @@ def _read_xft_dpi() -> str:
         return ""
 
 
+def scalable_fonts_problem(font_system: str) -> str | None:
+    """Explain why this Tk can only draw tiny text, or None if it is fine.
+
+    A Linux Tk built without Xft has just the X server's bitmap fonts, which
+    ignore every size and scale.  The Python builds uv downloads are like this.
+    """
+    if font_system != "x11":
+        return None
+    return (
+        "Stackcopy: this Python's Tk was built without scalable font support "
+        "(Xft), so text will be tiny on high-resolution screens.\n"
+        "Python builds downloaded by uv have this limitation. Install your "
+        "distribution's Tk package (python3-tk on Debian/Ubuntu, "
+        "python3-tkinter on Fedora, tk on Arch) and run Stackcopy with the "
+        "system Python, for example from a virtual environment made with "
+        "/usr/bin/python3 -m venv."
+    )
+
+
 # ---------------------------------------------------------------------------
 # Window
 # ---------------------------------------------------------------------------
+
+# Secondary buttons have no fill, so the theme's white button text would vanish
+# against a light window.
+OUTLINE_BUTTON = {
+    "fg_color": "transparent",
+    "border_width": 1,
+    "text_color": ("gray10", "gray90"),
+    "hover_color": ("gray82", "gray28"),
+}
 
 
 class StackcopyGUI(ctk.CTk):
     def __init__(self) -> None:
         super().__init__()
+        self._check_font_support()
         self.title(f"{APP_TITLE} - Import from card")
         self.geometry("920x800")
         self.minsize(820, 700)
@@ -1107,6 +1136,21 @@ class StackcopyGUI(ctk.CTk):
         self._schedule_automatic_update_check()
 
     # -- construction ----------------------------------------------------
+
+    def _check_font_support(self) -> None:
+        """Warn about a Tk without scalable fonts and keep the buttons rounded."""
+        if not sys.platform.startswith("linux"):
+            return
+        try:
+            problem = scalable_fonts_problem(
+                str(self.tk.call("tk::pkgconfig", "get", "fontsystem"))
+            )
+        except Exception:
+            return
+        if problem:
+            print(problem, file=sys.stderr)
+            # customtkinter draws rounded corners with a font this Tk can't load.
+            ctk.DrawEngine.preferred_drawing_method = "polygon_shapes"
 
     def _build_header(self) -> None:
         header = ctk.CTkFrame(self.body, fg_color="transparent")
@@ -1398,8 +1442,7 @@ class StackcopyGUI(ctk.CTk):
             text="Preview without moving anything",
             height=40,
             width=230,
-            fg_color="transparent",
-            border_width=1,
+            **OUTLINE_BUTTON,
             command=lambda: self._start(True),
         )
         self.preview_btn.grid(row=0, column=1, padx=(10, 0))
@@ -1548,8 +1591,7 @@ class StackcopyGUI(ctk.CTk):
         self.result_action_btn = ctk.CTkButton(
             self.result_controls,
             text="Import another card",
-            fg_color="transparent",
-            border_width=1,
+            **OUTLINE_BUTTON,
             command=self._import_another,
         )
         self.result_action_btn.grid(row=0, column=1, padx=(10, 0))
@@ -1559,8 +1601,7 @@ class StackcopyGUI(ctk.CTk):
         self.result_settings_btn = ctk.CTkButton(
             self.result_controls,
             text="Change import settings",
-            fg_color="transparent",
-            border_width=1,
+            **OUTLINE_BUTTON,
             command=self._import_another,
         )
         self.result_settings_btn.grid(row=0, column=2, padx=(10, 0))
@@ -1608,8 +1649,7 @@ class StackcopyGUI(ctk.CTk):
             self.log_frame,
             text="Copy",
             width=66,
-            fg_color="transparent",
-            border_width=1,
+            **OUTLINE_BUTTON,
             command=self._copy_log,
         )
         self.copy_log_btn.grid(row=1, column=0, sticky="e", pady=(6, 0))
@@ -3108,16 +3148,14 @@ class StackcopyGUI(ctk.CTk):
             buttons,
             text="Remind Me Later",
             width=130,
-            fg_color="transparent",
-            border_width=1,
+            **OUTLINE_BUTTON,
             command=self._remind_me_later,
         ).grid(row=0, column=2, padx=(0, 8))
         ctk.CTkButton(
             buttons,
             text="View Changelog",
             width=130,
-            fg_color="transparent",
-            border_width=1,
+            **OUTLINE_BUTTON,
             command=self._open_changelog,
         ).grid(row=0, column=3, padx=(0, 8))
         ctk.CTkButton(

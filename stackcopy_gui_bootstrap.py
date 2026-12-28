@@ -4,13 +4,52 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 APP_NAME = "Stackcopy"
+
+
+def _externally_managed() -> bool:
+    """Whether pip refuses to install into this interpreter (PEP 668).
+
+    Arch, Debian, Fedora, Homebrew and others mark their Python this way. The
+    marker never applies inside a virtual environment.
+    """
+    if sys.prefix != sys.base_prefix:
+        return False
+    return Path(sysconfig.get_path("stdlib"), "EXTERNALLY-MANAGED").is_file()
+
+
+def _venv_has_pip(venv: Path) -> bool:
+    """Whether a virtual environment contains pip; uv leaves it out by default."""
+    return any(
+        next(venv.glob(pattern), None) is not None
+        for pattern in ("lib/python*/site-packages/pip", "Lib/site-packages/pip")
+    )
+
+
+def _venv_instructions(requirements: Path) -> str:
+    """Commands that install the GUI requirements without touching system Python."""
+    venv = requirements.with_name(".venv")
+    python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    commands = [f'"{python}" -m pip install -r "{requirements}"']
+    if not python.exists():
+        commands.insert(0, f'"{sys.executable}" -m venv "{venv}"')
+    elif not _venv_has_pip(venv):
+        commands.insert(0, f'"{python}" -m ensurepip')
+    steps = "\n".join(commands)
+    launch = f'"{python}" "{requirements.with_name("stackcopy_gui.py")}"'
+    return (
+        "This Python is managed by the system, so install the GUI requirements "
+        f"in a virtual environment by running:\n\n{steps}\n\n"
+        f"Then start Stackcopy with:\n\n{launch}"
+    )
 
 
 def dependency_error_message(error: ImportError) -> str:
@@ -51,7 +90,14 @@ def dependency_error_message(error: ImportError) -> str:
         )
 
     requirements = Path(__file__).resolve().with_name("requirements-gui.txt")
+    if _externally_managed():
+        return (
+            "Stackcopy cannot start because a required GUI library is not installed."
+            f"\n\n{detail}\n\n{_venv_instructions(requirements)}"
+        )
     command = f'"{sys.executable}" -m pip install -r "{requirements}"'
+    if importlib.util.find_spec("pip") is None:
+        command = f'"{sys.executable}" -m ensurepip\n{command}'
     return (
         "Stackcopy cannot start because a required GUI library is not installed.\n\n"
         f"{detail}\n\nInstall the GUI requirements by running:\n\n"

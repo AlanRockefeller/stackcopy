@@ -32,12 +32,13 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-# The version Stackcopy 1.6.4 is tested against.  Bumping this means bumping
-# the checksum in the same commit; there is no "latest" lookup on purpose.
-EXIFTOOL_VERSION = "13.59"
+# Bumping this means bumping the checksum in the same commit (published at
+# https://exiftool.org/checksums.txt); there is no "latest" lookup on purpose.
+# SourceForge drops old releases, so a 404 here means it is time to bump.
+EXIFTOOL_VERSION = "13.71"
 ARCHIVE_NAME = f"exiftool-{EXIFTOOL_VERSION}_64.zip"
 ARCHIVE_URL = f"https://sourceforge.net/projects/exiftool/files/{ARCHIVE_NAME}/download"
-ARCHIVE_SHA256 = "44b512b25af500724ba579d0a53c8fc5851628b692dd5e5d94ae4a15c2cba9ec"
+ARCHIVE_SHA256 = "5f3fbd6803f8e5850aa7c998e3d482b7c3cd6bd2729d642cfa3d7fd85953bd09"
 
 # Inside the zip: "exiftool(-k).exe" opens its own documentation when
 # double-clicked; ExifTool's own README says to rename it for command-line
@@ -87,6 +88,20 @@ def payload_is_complete(path: Path) -> bool:
     return (path / "exiftool.exe").is_file() and (path / SUPPORT_DIRECTORY).is_dir()
 
 
+def release_marker(target: Path) -> Path:
+    """File recording which archive ``target`` came from. It is not bundled."""
+    return target.with_name(f"{target.name}.sha256")
+
+
+def payload_is_current(target: Path) -> bool:
+    """Return whether ``target`` is complete and from the pinned release."""
+    try:
+        recorded = release_marker(target).read_text(encoding="ascii").strip()
+    except (OSError, UnicodeDecodeError):
+        return False
+    return recorded == ARCHIVE_SHA256 and payload_is_complete(target)
+
+
 def extract(archive: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
@@ -119,9 +134,11 @@ def extract(archive: Path, target: Path) -> None:
                 shutil.copy2(source, prepared / extra)
         if not payload_is_complete(prepared):
             raise RuntimeError("prepared ExifTool payload is incomplete")
+        release_marker(target).unlink(missing_ok=True)
         if target.exists():
             shutil.rmtree(target)
         os.replace(prepared, target)
+        release_marker(target).write_text(f"{ARCHIVE_SHA256}\n", encoding="ascii")
     print(f"Bundled ExifTool {EXIFTOOL_VERSION} into {target}")
 
 
@@ -134,7 +151,7 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="re-extract even if the vendor directory already looks complete",
+        help="re-extract even if the vendor directory is already up to date",
     )
     parser.add_argument(
         "--any-platform",
@@ -150,8 +167,8 @@ def main() -> int:
         )
         return 0
 
-    if payload_is_complete(VENDOR_DIR) and not args.force:
-        print(f"ExifTool already present in {VENDOR_DIR}")
+    if payload_is_current(VENDOR_DIR) and not args.force:
+        print(f"ExifTool {EXIFTOOL_VERSION} already present in {VENDOR_DIR}")
         return 0
 
     with tempfile.TemporaryDirectory() as work_name:

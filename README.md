@@ -135,7 +135,7 @@ Grab the prebuilt app from the [Releases page](https://github.com/AlanRockefelle
 - **macOS** - `Stackcopy.dmg`: open it, drag **Stackcopy** to Applications, launch it.
 - **Windows** - `stackcopy-windows.zip`: unzip it, then double-click `Stackcopy.exe`.
   Keep `StackcopyCLI.exe` in the same folder; the GUI uses it for imports.
-  ExifTool 13.59 is bundled, so OM-1 camera stack metadata works without installing anything else.
+  ExifTool 13.71 is bundled, so OM-1 camera stack metadata works without installing anything else.
 
 macOS users who want OM-1 camera stack metadata should also run
 `brew install exiftool`. See [ExifTool](#exiftool).
@@ -176,30 +176,58 @@ py .\stackcopy.py --help
 Works anywhere Python does (Linux, macOS, Windows):
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements-gui.txt
 python stackcopy_gui.py
 ```
+
+On Windows, run the environment's Python directly. PowerShell's default policy
+can block the activation script:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-gui.txt
+.venv\Scripts\python.exe stackcopy_gui.py
+```
+
+On Debian/Ubuntu, `venv` may need `sudo apt install python3-venv`.
+The virtual environment matters on Linux distros and Homebrew, where `pip`
+refuses to install into the system Python (`externally-managed-environment`).
 
 The only extra dependency is `customtkinter`. If you get a `tkinter` import
 error, install Tk for your platform (`brew install python-tk` on macOS, or your
 distro's Tk package on Linux: `python3-tk` on Debian/Ubuntu,
 `python3-tkinter` on Fedora, `tk` on Arch; it's already included on Windows).
 
+On Linux, use your distro's Python for the GUI, not one downloaded by
+[uv](https://docs.astral.sh/uv/). uv's builds include a Tk without scalable
+fonts, so all text is tiny on 4K and larger screens. An app built with such a
+Python has the same problem. With uv, choose the system Python explicitly:
+`uv venv --seed --python /usr/bin/python3` (`--seed` adds `pip`), then activate it
+and continue as above.
+
+The GUI follows the desktop's display scaling. If the size is still wrong on
+Linux, set it yourself, for example `STACKCOPY_UI_SCALE=2.5 python stackcopy_gui.py`.
+
 ### Build the app yourself
 
 The workflow in `.github/workflows/build-gui.yml` builds both the macOS `.dmg`
 and the Windows bundle automatically when you push a version tag
 (`git tag v1.0.0 && git push --tags`) and attaches them to the release. To
-build locally on the matching OS:
+build locally on the matching OS, in a virtual environment as above:
 
 ```bash
 pip install -r requirements-gui.txt -r requirements-build.txt
-python packaging/fetch_exiftool.py    # Windows only; bundles ExifTool 13.59
+python packaging/fetch_exiftool.py    # Windows only; bundles ExifTool 13.71
 pyinstaller packaging/stackcopy_gui.spec
 # -> dist/Stackcopy.app (macOS)
 # -> dist/Stackcopy/Stackcopy.exe + StackcopyCLI.exe (Windows)
 # -> dist/Stackcopy (Linux)
 ```
+
+On Windows, run these through `.venv\Scripts\python.exe` as above, with
+`-m PyInstaller` in place of `pyinstaller`.
 
 `fetch_exiftool.py` downloads a pinned ExifTool release, verifies its SHA-256,
 and fails rather than bundling anything unexpected. It is a no-op off Windows.
@@ -491,7 +519,7 @@ shadow a newer install elsewhere.
 
 | Build                                 | ExifTool                                                              |
 | ------------------------------------- | -------------------------------------------------------------------- |
-| **Windows** (`stackcopy-windows.zip`) | **Bundled** - ExifTool 13.59 ships inside the app, nothing to install |
+| **Windows** (`stackcopy-windows.zip`) | **Bundled** - ExifTool 13.71 ships inside the app, nothing to install |
 | **macOS** (`Stackcopy.dmg`)           | **Not bundled** - install it yourself (`brew install exiftool`)       |
 | Running from source (CLI or GUI)      | Uses ExifTool from your `PATH` (macOS also checks `/opt/homebrew/bin`, `/usr/local/bin`, and `/opt/local/bin`) |
 

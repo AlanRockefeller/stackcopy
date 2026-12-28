@@ -13,6 +13,7 @@ import sys
 import os
 import platform
 import shutil
+import stat
 import uuid
 import time
 import argparse
@@ -1725,6 +1726,39 @@ def release_quarantined_destination(
     )
 
 
+# Read size for cross-filesystem copies.  See _copy_file_contents.
+_COPY_BUFFER_SIZE = 4 * 1024 * 1024
+
+
+def _copy_file_contents(src_path: str, dest_path: str) -> None:
+    """Copy file data using reads large enough to keep a card reader busy.
+
+    On Linux, shutil.copyfile() falls back to sendfile() between different
+    filesystems.  sendfile() moves data through a 64 KiB pipe, so the kernel
+    never sees a read bigger than the device's readahead window (128 KiB by
+    default).  SD readers pay a fixed cost per request, which makes that far
+    slower than the 512 KiB requests a large read() produces.
+
+    Same-filesystem copies still go through shutil.copyfile(), which can
+    reflink or copy inside the kernel.
+    """
+    if not sys.platform.startswith("linux"):
+        shutil.copyfile(src_path, dest_path)
+        return
+    src_stat = os.stat(src_path)
+    if src_stat.st_dev == os.stat(os.path.dirname(dest_path) or ".").st_dev:
+        shutil.copyfile(src_path, dest_path)
+        return
+    # As shutil.copyfile() does: opening a pipe could block forever.
+    if stat.S_ISFIFO(src_stat.st_mode):
+        raise shutil.SpecialFileError(f"`{src_path}` is a named pipe")
+    buffer = memoryview(bytearray(_COPY_BUFFER_SIZE))
+    with open(src_path, "rb", buffering=0) as fsrc:
+        with open(dest_path, "wb") as fdst:
+            while count := fsrc.readinto(buffer):
+                fdst.write(buffer[:count])
+
+
 def _atomic_copy2(src_path: str, dest_path: str, durable: bool = False) -> bool:
     """Copy to a temp file in dest dir, then atomically commit it to dest_path.
 
@@ -1746,7 +1780,7 @@ def _atomic_copy2(src_path: str, dest_path: str, durable: bool = False) -> bool:
     os.makedirs(dest_dir, exist_ok=True)
     tmp_path = _sidecar_path(dest_path, _TEMP_PREFIX)
     try:
-        shutil.copyfile(src_path, tmp_path)
+        _copy_file_contents(src_path, tmp_path)
         # Order matters: the writable descriptor used for the durability flush
         # is opened *before* copystat stamps the source's mode bits onto the
         # temp file.  Camera originals are often write-protected, and applying
