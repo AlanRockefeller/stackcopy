@@ -182,8 +182,9 @@ pip install -r requirements-gui.txt
 python stackcopy_gui.py
 ```
 
-On Windows, use `py -m venv .venv` and `.venv\Scripts\activate` for the first
-two lines. On Debian/Ubuntu, `venv` may need `sudo apt install python3-venv`.
+On Windows, use `py -m venv .venv` for the first line. For the second, use
+`.\.venv\Scripts\Activate.ps1` in PowerShell or `.venv\Scripts\activate.bat` in
+Command Prompt. On Debian/Ubuntu, `venv` may need `sudo apt install python3-venv`.
 The virtual environment matters on Linux distros and Homebrew, where `pip`
 refuses to install into the system Python (`externally-managed-environment`).
 
@@ -196,7 +197,8 @@ On Linux, use your distro's Python for the GUI, not one downloaded by
 [uv](https://docs.astral.sh/uv/). uv's builds include a Tk without scalable
 fonts, so all text is tiny on 4K and larger screens. An app built with such a
 Python has the same problem. With uv, choose the system Python explicitly:
-`uv venv --python /usr/bin/python3`.
+`uv venv --seed --python /usr/bin/python3` (`--seed` adds `pip`), then activate it
+and continue as above.
 
 The GUI follows the desktop's display scaling. If the size is still wrong on
 Linux, set it yourself, for example `STACKCOPY_UI_SCALE=2.5 python stackcopy_gui.py`.

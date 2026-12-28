@@ -58,7 +58,27 @@ class DependencyMessageTests(unittest.TestCase):
             message = self._managed_message(folder)
 
             self.assertNotIn("-m venv", message)
+            self.assertIn(
+                f'"{python}" -m ensurepip\n"{python}" -m pip install -r', message
+            )
+
+            (folder / ".venv/lib/python3.14/site-packages/pip").mkdir(parents=True)
+            message = self._managed_message(folder)
+
+            self.assertNotIn("ensurepip", message)
             self.assertIn(f'"{python}" -m pip install -r', message)
+
+    def test_running_environment_without_pip_gets_it_first(self):
+        error = ModuleNotFoundError("No module named 'customtkinter'", name="customtkinter")
+        for spec, expected in ((None, True), (object(), False)):
+            with mock.patch.object(
+                bootstrap, "_externally_managed", return_value=False
+            ), mock.patch.object(
+                bootstrap.importlib.util, "find_spec", return_value=spec
+            ):
+                message = bootstrap.dependency_error_message(error)
+            self.assertEqual("-m ensurepip" in message, expected)
+            self.assertIn("-m pip install -r", message)
 
     def test_externally_managed_marker_is_ignored_inside_a_virtual_environment(self):
         with tempfile.TemporaryDirectory() as tmp:
