@@ -1022,6 +1022,13 @@ class DisplayScaleTests(unittest.TestCase):
         self.assertEqual(gui.linux_display_scale({"GDK_SCALE": "banana"}), 1.0)
         self.assertEqual(gui.linux_display_scale({"GDK_SCALE": "0"}), 1.0)
 
+    def test_tk_without_scalable_fonts_is_explained(self):
+        problem = gui.scalable_fonts_problem("x11")
+        self.assertIn("Xft", problem)
+        self.assertIn("python3-tk", problem)
+        for font_system in ("xft", "gdi", "cocoa"):
+            self.assertIsNone(gui.scalable_fonts_problem(font_system))
+
 
 if __name__ == "__main__":
     unittest.main()

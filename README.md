@@ -187,18 +187,19 @@ two lines. On Debian/Ubuntu, `venv` may need `sudo apt install python3-venv`.
 The virtual environment matters on Linux distros and Homebrew, where `pip`
 refuses to install into the system Python (`externally-managed-environment`).
 
-Or, with [uv](https://docs.astral.sh/uv/), whose own Python builds include Tk:
-
-```bash
-uv venv --managed-python --python 3.14
-uv pip install -r requirements-gui.txt
-uv run --no-project stackcopy_gui.py
-```
-
 The only extra dependency is `customtkinter`. If you get a `tkinter` import
 error, install Tk for your platform (`brew install python-tk` on macOS, or your
 distro's Tk package on Linux: `python3-tk` on Debian/Ubuntu,
 `python3-tkinter` on Fedora, `tk` on Arch; it's already included on Windows).
+
+On Linux, use your distro's Python for the GUI, not one downloaded by
+[uv](https://docs.astral.sh/uv/). uv's builds include a Tk without scalable
+fonts, so all text is tiny on 4K and larger screens. An app built with such a
+Python has the same problem. With uv, choose the system Python explicitly:
+`uv venv --python /usr/bin/python3`.
+
+The GUI follows the desktop's display scaling. If the size is still wrong on
+Linux, set it yourself, for example `STACKCOPY_UI_SCALE=2.5 python stackcopy_gui.py`.
 
 ### Build the app yourself
 
