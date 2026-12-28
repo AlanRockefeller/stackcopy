@@ -132,6 +132,40 @@ jobs:
           path: dist/stackcopy-windows.zip
           if-no-files-found: error
 
+      # --- start the packaged app, exactly as users will download it ---
+      # After the uploads, so a broken app can still be downloaded and examined.
+      # The job still fails, which keeps it out of a release.
+      - name: Launch the packaged app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          pip install pillow
+          hdiutil attach dist/Stackcopy.dmg -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg"
+          python packaging/launch_check.py \
+            "$RUNNER_TEMP/dmg/Stackcopy.app/Contents/MacOS/Stackcopy" \
+            --screenshot launch/macos.png
+
+      - name: Launch the packaged app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          pip install pillow
+          $app = Join-Path $env:RUNNER_TEMP 'app'
+          Expand-Archive dist/stackcopy-windows.zip -DestinationPath $app
+          & "$app/StackcopyCLI.exe" --version
+          $exiftool = Get-ChildItem $app -Recurse -Filter exiftool.exe | Select-Object -First 1
+          & $exiftool.FullName -ver
+          python packaging/launch_check.py "$app/Stackcopy.exe" --screenshot launch/windows.png
+
+      - name: Upload launch screenshot
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: launch-${{ matrix.artifact }}
+          path: launch/
+          if-no-files-found: ignore
+
   release:
     name: Attach to release
     needs: [validate, build]

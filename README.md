@@ -135,7 +135,7 @@ Grab the prebuilt app from the [Releases page](https://github.com/AlanRockefelle
 - **macOS** - `Stackcopy.dmg`: open it, drag **Stackcopy** to Applications, launch it.
 - **Windows** - `stackcopy-windows.zip`: unzip it, then double-click `Stackcopy.exe`.
   Keep `StackcopyCLI.exe` in the same folder; the GUI uses it for imports.
-  ExifTool 13.59 is bundled, so OM-1 camera stack metadata works without installing anything else.
+  ExifTool 13.71 is bundled, so OM-1 camera stack metadata works without installing anything else.
 
 macOS users who want OM-1 camera stack metadata should also run
 `brew install exiftool`. See [ExifTool](#exiftool).
@@ -210,7 +210,7 @@ build locally on the matching OS, in a virtual environment as above:
 
 ```bash
 pip install -r requirements-gui.txt -r requirements-build.txt
-python packaging/fetch_exiftool.py    # Windows only; bundles ExifTool 13.59
+python packaging/fetch_exiftool.py    # Windows only; bundles ExifTool 13.71
 pyinstaller packaging/stackcopy_gui.spec
 # -> dist/Stackcopy.app (macOS)
 # -> dist/Stackcopy/Stackcopy.exe + StackcopyCLI.exe (Windows)
@@ -507,7 +507,7 @@ shadow a newer install elsewhere.
 
 | Build                                 | ExifTool                                                              |
 | ------------------------------------- | -------------------------------------------------------------------- |
-| **Windows** (`stackcopy-windows.zip`) | **Bundled** - ExifTool 13.59 ships inside the app, nothing to install |
+| **Windows** (`stackcopy-windows.zip`) | **Bundled** - ExifTool 13.71 ships inside the app, nothing to install |
 | **macOS** (`Stackcopy.dmg`)           | **Not bundled** - install it yourself (`brew install exiftool`)       |
 | Running from source (CLI or GUI)      | Uses ExifTool from your `PATH` (macOS also checks `/opt/homebrew/bin`, `/usr/local/bin`, and `/opt/local/bin`) |
 

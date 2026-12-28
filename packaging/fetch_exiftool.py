@@ -32,12 +32,13 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-# The version Stackcopy 1.6.4 is tested against.  Bumping this means bumping
-# the checksum in the same commit; there is no "latest" lookup on purpose.
-EXIFTOOL_VERSION = "13.59"
+# Bumping this means bumping the checksum in the same commit (published at
+# https://exiftool.org/checksums.txt); there is no "latest" lookup on purpose.
+# SourceForge drops old releases, so a 404 here means it is time to bump.
+EXIFTOOL_VERSION = "13.71"
 ARCHIVE_NAME = f"exiftool-{EXIFTOOL_VERSION}_64.zip"
 ARCHIVE_URL = f"https://sourceforge.net/projects/exiftool/files/{ARCHIVE_NAME}/download"
-ARCHIVE_SHA256 = "44b512b25af500724ba579d0a53c8fc5851628b692dd5e5d94ae4a15c2cba9ec"
+ARCHIVE_SHA256 = "5f3fbd6803f8e5850aa7c998e3d482b7c3cd6bd2729d642cfa3d7fd85953bd09"
 
 # Inside the zip: "exiftool(-k).exe" opens its own documentation when
 # double-clicked; ExifTool's own README says to rename it for command-line
