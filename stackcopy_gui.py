@@ -1021,7 +1021,9 @@ OUTLINE_BUTTON = {
 
 class StackcopyGUI(ctk.CTk):
     def __init__(self) -> None:
-        super().__init__()
+        # Linux desktops match a window to its launcher entry and icon by this;
+        # the default is "Tk", which every other Tk program uses too.
+        super().__init__(className=APP_NAME)
         self._check_font_support()
         self.title(f"{APP_TITLE} - Import from card")
         self.geometry("920x800")

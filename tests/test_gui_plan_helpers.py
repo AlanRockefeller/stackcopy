@@ -1029,6 +1029,16 @@ class DisplayScaleTests(unittest.TestCase):
         for font_system in ("xft", "gdi", "cocoa"):
             self.assertIsNone(gui.scalable_fonts_problem(font_system))
 
+    def test_window_identifies_itself_to_the_desktop(self):
+        class Constructed(Exception):
+            pass
+
+        base = gui.StackcopyGUI.__mro__[1]
+        with mock.patch.object(base, "__init__", side_effect=Constructed) as init:
+            with self.assertRaises(Constructed):
+                gui.StackcopyGUI()
+        self.assertEqual(init.call_args.kwargs, {"className": "Stackcopy"})
+
 
 if __name__ == "__main__":
     unittest.main()

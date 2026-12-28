@@ -12,7 +12,7 @@ import launch_check  # noqa: E402
 
 class StartupProblemTests(unittest.TestCase):
     def test_running_app_with_its_main_window_passes(self):
-        titles = ["Program Manager", "Stackcopy 1.6.4 - Import from card"]
+        titles = ["Program Manager", "Stackcopy 1.6.5 - Import from card"]
         self.assertIsNone(launch_check.startup_problem(None, "", titles))
         self.assertIsNone(launch_check.startup_problem(None, "", None))
 

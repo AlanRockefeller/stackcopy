@@ -30,7 +30,7 @@ from datetime import datetime, date, timedelta
 from enum import Enum
 from typing import Any
 
-STACKCOPY_VERSION = "1.6.4"
+STACKCOPY_VERSION = "1.6.5"
 
 # ---------------------------------------------------------------------------
 # Platform helpers
@@ -2477,9 +2477,10 @@ def format_action_message(
 # StackedImage tag is unreadable below this.
 EXIFTOOL_MINIMUM_OM_SYSTEM_VERSION = (12, 41)
 EXIFTOOL_MINIMUM_OM_SYSTEM_VERSION_TEXT = "12.41"
-# The version Stackcopy 1.6.4 is tested against and ships with its packaged
-# GUI builds.  Newer is fine; this is a known-good floor for "recommended",
-# never a requirement, and Stackcopy never checks the internet for it.
+# The version Stackcopy 1.6.5 is tested against.  Newer is fine; this is a
+# known-good floor for "recommended", never a requirement, and Stackcopy never
+# checks the internet for it.  The Windows app's bundled copy is pinned
+# separately, in packaging/fetch_exiftool.py.
 EXIFTOOL_RECOMMENDED_VERSION_TEXT = "13.59"
 EXIFTOOL_DOWNLOAD_URL = "https://exiftool.org/"
 

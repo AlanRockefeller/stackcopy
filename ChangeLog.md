@@ -1,5 +1,26 @@
 # Change Log
 
+## **1.6.5 - 2026-12-28**
+
+- **Imports from a card are faster on Linux.** Stackcopy now reads the card in
+  larger blocks, which suits SD card readers better.
+- **Tiny text on high-resolution Linux screens is explained.** Some Python
+  installations, including the ones uv downloads, come with a version of Tk
+  that can only draw small, fixed-size text. Stackcopy now says so at startup
+  and draws its buttons in a way that still works. The README explains which
+  Python to use, and how to set the size with `STACKCOPY_UI_SCALE`.
+- **Outlined buttons are readable in light mode.** Their labels were
+  almost white on a light background.
+- **Clearer help when CustomTkinter is missing.** Many Linux distributions and
+  Homebrew don't allow installing Python packages system-wide. Stackcopy now
+  shows the commands for a virtual environment instead of a `pip` command that
+  would be refused.
+- **Stackcopy has its own window name on Linux,** so a dock or taskbar can show
+  its icon instead of a generic one.
+- **The Windows app now includes ExifTool 13.71.** It was 13.59.
+- **Python 3.14 can build the Mac and Windows apps.** The build also starts
+  each finished app and checks that it keeps running.
+
 ## **1.6.4 - 2026-11-25**
 
 - **"Stop after this file" now really waits for the file to finish.** It used
