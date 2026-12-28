@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# PyInstaller output. build/ also holds the tracked INSTALL-*.md guides.
+dist/
+build/*
+!build/INSTALL-*.md
+
+# ExifTool downloaded by packaging/fetch_exiftool.py
+packaging/vendor/

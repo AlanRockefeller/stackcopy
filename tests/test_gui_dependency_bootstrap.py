@@ -3,6 +3,7 @@
 import os
 import runpy
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -18,11 +19,57 @@ class DependencyMessageTests(unittest.TestCase):
     def test_missing_gui_package_names_requirements_file_and_install_command(self):
         error = ModuleNotFoundError("No module named 'customtkinter'", name="customtkinter")
 
-        message = bootstrap.dependency_error_message(error)
+        with mock.patch.object(bootstrap, "_externally_managed", return_value=False):
+            message = bootstrap.dependency_error_message(error)
 
         self.assertIn("Missing module: customtkinter", message)
         self.assertIn("requirements-gui.txt", message)
         self.assertIn(f'"{sys.executable}" -m pip install -r', message)
+        self.assertNotIn("-m venv", message)
+
+    def _managed_message(self, folder):
+        error = ModuleNotFoundError("No module named 'customtkinter'", name="customtkinter")
+        with mock.patch.object(
+            bootstrap, "_externally_managed", return_value=True
+        ), mock.patch.object(
+            bootstrap, "__file__", str(folder / "stackcopy_gui_bootstrap.py")
+        ):
+            return bootstrap.dependency_error_message(error)
+
+    def test_externally_managed_python_gets_virtual_environment_commands(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp).resolve()
+            message = self._managed_message(folder)
+
+            self.assertIn("Missing module: customtkinter", message)
+            self.assertIn(f'"{sys.executable}" -m venv "{folder / ".venv"}"', message)
+            self.assertNotIn(f'"{sys.executable}" -m pip', message)
+            self.assertIn("requirements-gui.txt", message)
+            self.assertIn("stackcopy_gui.py", message)
+
+    def test_existing_virtual_environment_is_not_recreated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp).resolve()
+            relative = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+            python = folder / ".venv" / relative
+            python.parent.mkdir(parents=True)
+            python.touch()
+
+            message = self._managed_message(folder)
+
+            self.assertNotIn("-m venv", message)
+            self.assertIn(f'"{python}" -m pip install -r', message)
+
+    def test_externally_managed_marker_is_ignored_inside_a_virtual_environment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "EXTERNALLY-MANAGED").touch()
+            with mock.patch.object(
+                bootstrap.sysconfig, "get_path", return_value=tmp
+            ), mock.patch.object(bootstrap.sys, "base_prefix", "/usr"):
+                with mock.patch.object(bootstrap.sys, "prefix", "/usr"):
+                    self.assertTrue(bootstrap._externally_managed())
+                with mock.patch.object(bootstrap.sys, "prefix", "/work/.venv"):
+                    self.assertFalse(bootstrap._externally_managed())
 
     def test_missing_tk_gets_system_package_instructions(self):
         error = ModuleNotFoundError("No module named 'tkinter'", name="tkinter")

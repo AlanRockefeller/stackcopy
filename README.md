@@ -176,8 +176,23 @@ py .\stackcopy.py --help
 Works anywhere Python does (Linux, macOS, Windows):
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements-gui.txt
 python stackcopy_gui.py
+```
+
+On Windows, use `py -m venv .venv` and `.venv\Scripts\activate` for the first
+two lines. On Debian/Ubuntu, `venv` may need `sudo apt install python3-venv`.
+The virtual environment matters on Linux distros and Homebrew, where `pip`
+refuses to install into the system Python (`externally-managed-environment`).
+
+Or, with [uv](https://docs.astral.sh/uv/), whose own Python builds include Tk:
+
+```bash
+uv venv --managed-python --python 3.14
+uv pip install -r requirements-gui.txt
+uv run --no-project stackcopy_gui.py
 ```
 
 The only extra dependency is `customtkinter`. If you get a `tkinter` import
@@ -190,7 +205,7 @@ distro's Tk package on Linux: `python3-tk` on Debian/Ubuntu,
 The workflow in `.github/workflows/build-gui.yml` builds both the macOS `.dmg`
 and the Windows bundle automatically when you push a version tag
 (`git tag v1.0.0 && git push --tags`) and attaches them to the release. To
-build locally on the matching OS:
+build locally on the matching OS, in a virtual environment as above:
 
 ```bash
 pip install -r requirements-gui.txt -r requirements-build.txt
