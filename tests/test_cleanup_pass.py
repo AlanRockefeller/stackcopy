@@ -335,13 +335,14 @@ class ProtectedSourceDurabilityTests(unittest.TestCase):
         # A mode-independent ordering assertion, so this holds as root and on
         # filesystems that ignore permission bits.
         calls: list[str] = []
-        real_copyfile = stackcopy.shutil.copyfile
+        real_copy = stackcopy._copy_file_contents
         real_copystat = stackcopy.shutil.copystat
         real_os_open = stackcopy.os.open
 
-        def copyfile(src, dst, **kwargs):
-            calls.append("copyfile")
-            return real_copyfile(src, dst, **kwargs)
+        # Not shutil.copyfile: which one runs depends on the filesystem.
+        def copy(src, dst):
+            calls.append("copy")
+            return real_copy(src, dst)
 
         def os_open(path, flags, *args, **kwargs):
             if flags & os.O_RDWR:
@@ -360,7 +361,7 @@ class ProtectedSourceDurabilityTests(unittest.TestCase):
 
         with (
             self.cross_device(),
-            mock.patch.object(stackcopy.shutil, "copyfile", side_effect=copyfile),
+            mock.patch.object(stackcopy, "_copy_file_contents", side_effect=copy),
             mock.patch.object(stackcopy.os, "open", side_effect=os_open),
             mock.patch.object(stackcopy.shutil, "copystat", side_effect=copystat),
             mock.patch.object(stackcopy, "fsync_file", side_effect=fsync_file),
@@ -371,7 +372,7 @@ class ProtectedSourceDurabilityTests(unittest.TestCase):
 
         self.assertTrue(bool(result))
         self.assertEqual(
-            calls[:4], ["copyfile", "open_temp_writable", "copystat", "fsync_file"]
+            calls[:4], ["copy", "open_temp_writable", "copystat", "fsync_file"]
         )
         self.assertFalse(self.src.exists())
 
@@ -655,8 +656,8 @@ class ImportOutcomeAccountingTests(unittest.TestCase):
                         stackcopy, "atomic_rename_no_replace", side_effect=rename
                     ),
                     mock.patch.object(
-                        stackcopy.shutil,
-                        "copyfile",
+                        stackcopy,
+                        "_copy_file_contents",
                         side_effect=OSError(errno.EIO, "broken"),
                     ),
                 ),

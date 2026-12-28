@@ -13,6 +13,7 @@ import sys
 import os
 import platform
 import shutil
+import stat
 import uuid
 import time
 import argparse
@@ -1741,12 +1742,16 @@ def _copy_file_contents(src_path: str, dest_path: str) -> None:
     Same-filesystem copies still go through shutil.copyfile(), which can
     reflink or copy inside the kernel.
     """
-    if (
-        not sys.platform.startswith("linux")
-        or os.stat(src_path).st_dev == os.stat(os.path.dirname(dest_path) or ".").st_dev
-    ):
+    if not sys.platform.startswith("linux"):
         shutil.copyfile(src_path, dest_path)
         return
+    src_stat = os.stat(src_path)
+    if src_stat.st_dev == os.stat(os.path.dirname(dest_path) or ".").st_dev:
+        shutil.copyfile(src_path, dest_path)
+        return
+    # As shutil.copyfile() does: opening a pipe could block forever.
+    if stat.S_ISFIFO(src_stat.st_mode):
+        raise shutil.SpecialFileError(f"`{src_path}` is a named pipe")
     buffer = memoryview(bytearray(_COPY_BUFFER_SIZE))
     with open(src_path, "rb", buffering=0) as fsrc:
         with open(dest_path, "wb") as fdst:

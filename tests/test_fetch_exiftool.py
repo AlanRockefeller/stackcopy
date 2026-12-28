@@ -72,6 +72,21 @@ class ExifToolPayloadTests(unittest.TestCase):
             self.assertTrue(fetch_exiftool.payload_is_complete(target))
             self.assertEqual((target / "exiftool.exe").read_bytes(), b"new exe")
             self.assertFalse((target / "old.txt").exists())
+            self.assertTrue(fetch_exiftool.payload_is_current(target))
+
+    def test_payload_from_another_release_is_not_reused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "exiftool"
+            (target / fetch_exiftool.SUPPORT_DIRECTORY).mkdir(parents=True)
+            (target / "exiftool.exe").write_bytes(b"exe")
+            marker = fetch_exiftool.release_marker(target)
+
+            # Unpacked before the marker existed, so its version is unknown.
+            self.assertFalse(fetch_exiftool.payload_is_current(target))
+            marker.write_text("0" * 64, encoding="ascii")
+            self.assertFalse(fetch_exiftool.payload_is_current(target))
+            marker.write_text(fetch_exiftool.ARCHIVE_SHA256, encoding="ascii")
+            self.assertTrue(fetch_exiftool.payload_is_current(target))
 
     def test_invalid_archive_does_not_destroy_an_existing_payload(self):
         with tempfile.TemporaryDirectory() as tmp:

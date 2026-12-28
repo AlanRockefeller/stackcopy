@@ -112,6 +112,17 @@ class LargeReadCopyTests(unittest.TestCase):
                 self.assertEqual(self.copy(platform=platform), 1)
                 self.assertEqual(self.dest.read_bytes(), b"irreplaceable")
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "needs named pipes")
+    def test_a_named_pipe_is_refused_instead_of_blocking(self):
+        self.src.unlink()
+        os.mkfifo(self.src)
+        # If the check is lost, fail here rather than hang on opening the pipe.
+        with mock.patch.object(
+            stackcopy, "open", create=True, side_effect=AssertionError("opened a pipe")
+        ), self.assertRaises(stackcopy.shutil.SpecialFileError):
+            self.copy()
+        self.assertFalse(self.dest.exists())
+
     def test_a_card_that_fails_mid_file_keeps_the_source_and_leaves_nothing(self):
         self.src.write_bytes(os.urandom(2 * stackcopy._COPY_BUFFER_SIZE))
         original = self.src.read_bytes()

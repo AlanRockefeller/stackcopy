@@ -477,13 +477,14 @@ class CrossDeviceDurabilityTests(unittest.TestCase):
 
     def instrumented(self, calls, *, fsync_file_error=None, directory_sync=None):
         """Patch the durability boundary and record the call order."""
-        real_copyfile = stackcopy.shutil.copyfile
+        real_copy = stackcopy._copy_file_contents
         real_rename = stackcopy.atomic_rename_no_replace
         real_unlink = stackcopy.os.unlink
 
-        def copyfile(src, dst, **kwargs):
+        # Not shutil.copyfile: which one runs depends on the filesystem.
+        def copy(src, dst):
             calls.append("copy")
-            return real_copyfile(src, dst, **kwargs)
+            return real_copy(src, dst)
 
         def fsync_file(_path):
             calls.append("fsync_file")
@@ -508,7 +509,7 @@ class CrossDeviceDurabilityTests(unittest.TestCase):
             return real_unlink(path, **kwargs)
 
         return (
-            mock.patch.object(stackcopy.shutil, "copyfile", side_effect=copyfile),
+            mock.patch.object(stackcopy, "_copy_file_contents", side_effect=copy),
             mock.patch.object(stackcopy, "fsync_file", side_effect=fsync_file),
             mock.patch.object(
                 stackcopy, "fsync_directory", side_effect=fsync_directory

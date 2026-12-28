@@ -88,6 +88,20 @@ def payload_is_complete(path: Path) -> bool:
     return (path / "exiftool.exe").is_file() and (path / SUPPORT_DIRECTORY).is_dir()
 
 
+def release_marker(target: Path) -> Path:
+    """File recording which archive ``target`` came from. It is not bundled."""
+    return target.with_name(f"{target.name}.sha256")
+
+
+def payload_is_current(target: Path) -> bool:
+    """Return whether ``target`` is complete and from the pinned release."""
+    try:
+        recorded = release_marker(target).read_text(encoding="ascii").strip()
+    except (OSError, UnicodeDecodeError):
+        return False
+    return recorded == ARCHIVE_SHA256 and payload_is_complete(target)
+
+
 def extract(archive: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
@@ -120,9 +134,11 @@ def extract(archive: Path, target: Path) -> None:
                 shutil.copy2(source, prepared / extra)
         if not payload_is_complete(prepared):
             raise RuntimeError("prepared ExifTool payload is incomplete")
+        release_marker(target).unlink(missing_ok=True)
         if target.exists():
             shutil.rmtree(target)
         os.replace(prepared, target)
+        release_marker(target).write_text(f"{ARCHIVE_SHA256}\n", encoding="ascii")
     print(f"Bundled ExifTool {EXIFTOOL_VERSION} into {target}")
 
 
@@ -135,7 +151,7 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="re-extract even if the vendor directory already looks complete",
+        help="re-extract even if the vendor directory is already up to date",
     )
     parser.add_argument(
         "--any-platform",
@@ -151,8 +167,8 @@ def main() -> int:
         )
         return 0
 
-    if payload_is_complete(VENDOR_DIR) and not args.force:
-        print(f"ExifTool already present in {VENDOR_DIR}")
+    if payload_is_current(VENDOR_DIR) and not args.force:
+        print(f"ExifTool {EXIFTOOL_VERSION} already present in {VENDOR_DIR}")
         return 0
 
     with tempfile.TemporaryDirectory() as work_name:

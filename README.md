@@ -182,9 +182,16 @@ pip install -r requirements-gui.txt
 python stackcopy_gui.py
 ```
 
-On Windows, use `py -m venv .venv` for the first line. For the second, use
-`.\.venv\Scripts\Activate.ps1` in PowerShell or `.venv\Scripts\activate.bat` in
-Command Prompt. On Debian/Ubuntu, `venv` may need `sudo apt install python3-venv`.
+On Windows, run the environment's Python directly. PowerShell's default policy
+can block the activation script:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-gui.txt
+.venv\Scripts\python.exe stackcopy_gui.py
+```
+
+On Debian/Ubuntu, `venv` may need `sudo apt install python3-venv`.
 The virtual environment matters on Linux distros and Homebrew, where `pip`
 refuses to install into the system Python (`externally-managed-environment`).
 
@@ -218,6 +225,9 @@ pyinstaller packaging/stackcopy_gui.spec
 # -> dist/Stackcopy/Stackcopy.exe + StackcopyCLI.exe (Windows)
 # -> dist/Stackcopy (Linux)
 ```
+
+On Windows, run these through `.venv\Scripts\python.exe` as above, with
+`-m PyInstaller` in place of `pyinstaller`.
 
 `fetch_exiftool.py` downloads a pinned ExifTool release, verifies its SHA-256,
 and fails rather than bundling anything unexpected. It is a no-op off Windows.
